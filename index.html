@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>第一階第一課：lokah su ga? 測驗</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 泰雅族圖騰與大自然風格設定 */
+        :root {
+            --tayal-red: #c02626;
+            --tayal-black: #1a1a1a;
+            --nature-green: #2e5c31;
+            --nature-light: #e9f0e9;
+        }
+
+        body {
+            background-color: var(--nature-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft JhengHei';
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 祖靈之眼 (菱形圖騰) 邊框裝飾 */
+        .totem-border {
+            background-color: var(--nature-light);
+            background-image: 
+                linear-gradient(45deg, var(--tayal-red) 25%, transparent 25%, transparent 75%, var(--tayal-red) 75%, var(--tayal-red)), 
+                linear-gradient(45deg, var(--tayal-red) 25%, transparent 25%, transparent 75%, var(--tayal-red) 75%, var(--tayal-red));
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            height: 20px;
+            width: 100%;
+            border-top: 3px solid var(--tayal-black);
+            border-bottom: 3px solid var(--tayal-black);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(46, 92, 49, 0.2);
+            border: 2px solid var(--nature-green);
+        }
+
+        .btn-primary {
+            background-color: var(--nature-green);
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #1f4022;
+            transform: translateY(-2px);
+        }
+        .btn-primary:disabled {
+            background-color: #9cb59e;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-totem {
+            background-color: var(--tayal-red);
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-totem:hover {
+            background-color: #991f1f;
+            transform: translateY(-2px);
+        }
+
+        .timer-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        
+        .timer-bar {
+            height: 100%;
+            background-color: var(--nature-green);
+            transition: width 1s linear, background-color 0.5s;
+        }
+
+        /* 填空題樣式 */
+        .cloze-slot {
+            display: inline-block;
+            min-width: 80px;
+            height: 36px;
+            border-bottom: 3px dashed var(--nature-green);
+            margin: 0 5px;
+            text-align: center;
+            vertical-align: bottom;
+            font-weight: bold;
+            color: var(--tayal-red);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .cloze-slot.active {
+            background-color: #d1fae5;
+        }
+        
+        .word-pill {
+            display: inline-block;
+            padding: 8px 16px;
+            background-color: white;
+            border: 2px solid var(--nature-green);
+            border-radius: 999px;
+            margin: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        .word-pill.selected {
+            background-color: var(--nature-green);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        /* 列印樣式 */
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .glass-panel { 
+                box-shadow: none; 
+                border: none; 
+                margin: 0; 
+                padding: 0; 
+            }
+            .totem-border {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print-break { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- 全局裝飾 -->
+    <div class="fixed top-0 left-0 w-full z-50 no-print">
+        <div class="totem-border"></div>
+    </div>
+    <div class="fixed bottom-0 left-0 w-full z-50 no-print">
+        <div class="totem-border"></div>
+    </div>
+
+    <!-- 主要容器 -->
+    <div id="app-container" class="w-full max-w-3xl glass-panel p-6 sm:p-8 mt-8 mb-8 relative z-10">
+        
+        <!-- ================= [1] 首頁：輸入姓名與選擇題組 ================= -->
+        <div id="view-home" class="view-section">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">第一階 第一課</h1>
+                <h2 class="text-2xl font-semibold text-green-800">lokah su ga? (你好嗎？)</h2>
+                <p class="text-gray-600 mt-2">大自然與泰雅族語測驗</p>
+            </div>
+
+            <div id="name-input-section" class="mb-8 text-center">
+                <label for="student-name" class="block text-lg font-medium text-gray-700 mb-2">請輸入你的姓名開始測驗</label>
+                <input type="text" id="student-name" class="w-full max-w-xs px-4 py-3 border-2 border-green-600 rounded-lg focus:outline-none focus:ring-4 focus:ring-green-300 text-center text-lg" placeholder="姓名">
+                <br>
+                <button onclick="startApp()" class="mt-4 px-8 py-3 btn-primary rounded-lg text-lg font-bold">進入測驗大廳</button>
+            </div>
+
+            <div id="hub-section" class="hidden">
+                <h3 class="text-xl font-bold text-center mb-6 text-gray-800">歡迎, <span id="display-name" class="text-green-700"></span>！請選擇測驗項目：</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                    <!-- 生詞按鈕 -->
+                    <div id="card-vocab" class="border-2 border-gray-200 rounded-xl p-4 flex flex-col items-center text-center transition-colors">
+                        <div class="text-4xl mb-2">📚</div>
+                        <h4 class="font-bold text-lg mb-1">生詞測驗</h4>
+                        <p class="text-sm text-gray-500 mb-4">5題 / 每題6分 / 10秒</p>
+                        <button onclick="startQuiz('vocab')" id="btn-vocab" class="w-full py-2 btn-primary rounded-lg font-bold">開始作答</button>
+                    </div>
+
+                    <!-- 句子按鈕 -->
+                    <div id="card-sentence" class="border-2 border-gray-200 rounded-xl p-4 flex flex-col items-center text-center transition-colors">
+                        <div class="text-4xl mb-2">🗣️</div>
+                        <h4 class="font-bold text-lg mb-1">句子測驗</h4>
+                        <p class="text-sm text-gray-500 mb-4">5題 / 每題6分 / 10秒</p>
+                        <button onclick="startQuiz('sentence')" id="btn-sentence" class="w-full py-2 btn-primary rounded-lg font-bold">開始作答</button>
+                    </div>
+
+                    <!-- 課文填空按鈕 -->
+                    <div id="card-cloze" class="border-2 border-gray-200 rounded-xl p-4 flex flex-col items-center text-center transition-colors">
+                        <div class="text-4xl mb-2">🧩</div>
+                        <h4 class="font-bold text-lg mb-1">課文填空</h4>
+                        <p class="text-sm text-gray-500 mb-4">5格 / 每題8分 / 3分鐘</p>
+                        <button onclick="startQuiz('cloze')" id="btn-cloze" class="w-full py-2 btn-primary rounded-lg font-bold">開始作答</button>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button id="btn-finish" onclick="showResults()" class="hidden px-10 py-4 btn-totem rounded-xl text-xl font-bold w-full sm:w-auto shadow-lg animate-pulse">
+                        交卷並查看成績
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= [2] 單選題測驗視圖 (生詞/句子共用) ================= -->
+        <div id="view-mcq" class="view-section hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span id="mcq-title" class="text-xl font-bold text-green-800">測驗中</span>
+                <span class="text-lg font-bold text-red-600">剩餘時間: <span id="mcq-timer">10</span>s</span>
+            </div>
+            
+            <div class="timer-bar-container">
+                <div id="mcq-timer-bar" class="timer-bar w-full"></div>
+            </div>
+
+            <div class="text-center my-8">
+                <p class="text-gray-500 mb-2">第 <span id="mcq-progress">1/5</span> 題</p>
+                <h2 id="mcq-question" class="text-3xl sm:text-4xl font-bold text-gray-800 tracking-wide"></h2>
+            </div>
+
+            <div id="mcq-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+                <!-- 選項按鈕會透過 JS 動態生成 -->
+            </div>
+        </div>
+
+        <!-- ================= [3] 課文填空視圖 ================= -->
+        <div id="view-cloze" class="view-section hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xl font-bold text-green-800">課文填空</span>
+                <span class="text-lg font-bold text-red-600">剩餘時間: <span id="cloze-timer">03:00</span></span>
+            </div>
+
+            <div class="timer-bar-container">
+                <div id="cloze-timer-bar" class="timer-bar w-full"></div>
+            </div>
+            
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-3 mb-6 text-sm text-yellow-800 rounded">
+                💡 <b>操作提示：</b>手機平板可直接「先點擊下方單字」，再「點擊上方虛線空格」放入答案。也可再次點擊空格將單字退回。
+            </div>
+
+            <!-- 填空文章區 -->
+            <div class="text-2xl sm:text-3xl leading-loose sm:leading-[3rem] font-medium text-gray-800 bg-white p-6 rounded-xl border-2 border-gray-100 shadow-inner mb-8">
+                <span class="cloze-slot" data-index="0" onclick="handleSlotClick(this)"></span> pcbaq biru', 
+                <span class="cloze-slot" data-index="1" onclick="handleSlotClick(this)"></span> su ga? <br>
+                lokah saku', lokah su 
+                <span class="cloze-slot" data-index="2" onclick="handleSlotClick(this)"></span>? <br>
+                aw, lokah saku uzi. <br>
+                <span class="cloze-slot" data-index="3" onclick="handleSlotClick(this)"></span> su 
+                <span class="cloze-slot" data-index="4" onclick="handleSlotClick(this)"></span>.
+            </div>
+
+            <!-- 單字池 -->
+            <div class="border-2 border-green-200 bg-green-50 rounded-xl p-4 min-h-[100px]">
+                <h4 class="text-sm text-green-700 font-bold mb-3">單字區 (請點擊選擇)：</h4>
+                <div id="word-pool" class="flex flex-wrap justify-center gap-2">
+                    <!-- 單字會動態生成 -->
+                </div>
+            </div>
+
+            <div class="mt-8 text-center">
+                <button onclick="submitCloze()" class="px-8 py-3 btn-primary rounded-lg font-bold text-lg">送出填空答案</button>
+            </div>
+        </div>
+
+        <!-- ================= [4] 成績與作答狀況視圖 ================= -->
+        <div id="view-result" class="view-section hidden">
+            <!-- 列印專用標頭 -->
+            <div class="hidden print:block text-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-800">第一階 第一課 測驗成績單</h1>
+                <div class="totem-border mt-4"></div>
+            </div>
+
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-800">測驗完成！</h2>
+                <p class="text-xl mt-2">姓名：<span id="result-name" class="font-bold text-green-700"></span></p>
+                
+                <div class="mt-6 inline-block bg-white p-6 rounded-full border-8 border-green-500 shadow-xl print:border-4">
+                    <div class="text-gray-500 text-lg">總分</div>
+                    <div id="result-score" class="text-6xl font-black text-green-600">100</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 text-center mb-8 border-b-2 border-gray-200 pb-6 print:pb-2">
+                <div>
+                    <div class="text-gray-500 text-sm">生詞 (30分)</div>
+                    <div id="score-vocab" class="text-2xl font-bold text-gray-800">0</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 text-sm">句子 (30分)</div>
+                    <div id="score-sentence" class="text-2xl font-bold text-gray-800">0</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 text-sm">填空 (40分)</div>
+                    <div id="score-cloze" class="text-2xl font-bold text-gray-800">0</div>
+                </div>
+            </div>
+
+            <!-- 作答明細 -->
+            <div class="mb-8 print-break">
+                <h3 class="text-xl font-bold mb-4 text-green-800 border-l-4 border-green-600 pl-2">生詞作答狀況</h3>
+                <ul id="list-vocab" class="space-y-2 text-sm sm:text-base"></ul>
+            </div>
+
+            <div class="mb-8 print-break">
+                <h3 class="text-xl font-bold mb-4 text-green-800 border-l-4 border-green-600 pl-2">句子作答狀況</h3>
+                <ul id="list-sentence" class="space-y-2 text-sm sm:text-base"></ul>
+            </div>
+
+            <div class="mb-8 print-break">
+                <h3 class="text-xl font-bold mb-4 text-green-800 border-l-4 border-green-600 pl-2">填空作答狀況</h3>
+                <ul id="list-cloze" class="space-y-2 text-sm sm:text-base"></ul>
+            </div>
+
+            <div class="no-print mt-10 text-center bg-gray-50 p-6 rounded-xl border border-gray-200">
+                <p class="text-gray-700 mb-4 font-bold">📥 請將成績單列印並儲存為 PDF，存至 <code class="bg-gray-200 px-2 py-1 rounded text-red-600">D:\TAYAL</code></p>
+                <button onclick="window.print()" class="px-8 py-3 btn-totem rounded-lg font-bold text-lg w-full sm:w-auto flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    列印 A4 / 儲存 PDF
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 自訂提示框 (取代 alert) -->
+    <div id="custom-alert" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl p-6 max-w-sm w-full shadow-2xl text-center">
+            <h3 id="alert-title" class="text-xl font-bold mb-2 text-gray-800">提示</h3>
+            <p id="alert-message" class="text-gray-600 mb-6"></p>
+            <button onclick="closeAlert()" class="px-6 py-2 btn-primary rounded-lg font-bold w-full">確定</button>
+        </div>
+    </div>
+
+    <script>
+        // ================= [資料定義] =================
+        const DBNAME = "TayalQuiz";
+        
+        // 總題庫 (包含中泰、泰中對照)
+        const vocabPool = [
+            { q: "lokah", a: "好/勤奮/努力" },
+            { q: "sinsi", a: "老師" },
+            { q: "pcbaq", a: "教" },
+            { q: "biru", a: "書/紙" },
+            { q: "mhway", a: "謝謝/感謝" },
+            { q: "balay", a: "真正/很" },
+            { q: "saku", a: "我" },
+            { q: "su", a: "你" },
+            { q: "uzi", a: "也" },
+            { q: "aw", a: "是的" }
+        ];
+
+        const sentencePool = [
+            { q: "lokah su ga?", a: "你好嗎？" },
+            { q: "sinsi pcbaq biru, lokah su ga?", a: "教書老師，你好嗎？" },
+            { q: "lokah saku.", a: "我很好。" },
+            { q: "lokah su uzi?", a: "你也好嗎？" },
+            { q: "aw, lokah saku uzi.", a: "是的，我也很好。" },
+            { q: "mhway su balay.", a: "非常謝謝你。" }
+        ];
+
+        // 填空正確答案順序
+        const clozeAnswers = ["sinsi", "lokah", "uzi", "mhway", "balay"];
+        let clozeWords = [...clozeAnswers]; // 用於生成選項池
+
+        // 狀態管理
+        let state = {
+            name: "",
+            completed: { vocab: false, sentence: false, cloze: false },
+            scores: { vocab: 0, sentence: 0, cloze: 0 },
+            records: { vocab: [], sentence: [], cloze: [] }
+        };
+
+        let currentMode = ""; // 'vocab' | 'sentence'
+        let currentQuestions = [];
+        let currentQIndex = 0;
+        
+        // 計時器變數
+        let timerInterval;
+        let timeLeft = 0;
+        const TIME_MCQ = 10;
+        const TIME_CLOZE = 180; // 3分鐘
+
+        // ================= [工具函式] =================
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function showAlert(title, message) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+
+        // ================= [首頁邏輯] =================
+        function startApp() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            if (!nameInput) {
+                showAlert('注意', '請輸入姓名才能開始測驗喔！');
+                return;
+            }
+            state.name = nameInput;
+            document.getElementById('display-name').innerText = state.name;
+            document.getElementById('name-input-section').classList.add('hidden');
+            document.getElementById('hub-section').classList.remove('hidden');
+        }
+
+        function updateHub() {
+            // 更新按鈕狀態
+            ['vocab', 'sentence', 'cloze'].forEach(key => {
+                if (state.completed[key]) {
+                    let card = document.getElementById(`card-${key}`);
+                    card.classList.add('bg-green-50', 'border-green-400');
+                    let btn = document.getElementById(`btn-${key}`);
+                    btn.disabled = true;
+                    btn.innerText = "已完成";
+                    btn.classList.replace('btn-primary', 'bg-green-600');
+                }
+            });
+
+            // 檢查是否全部完成
+            if (state.completed.vocab && state.completed.sentence && state.completed.cloze) {
+                document.getElementById('btn-finish').classList.remove('hidden');
+            }
+        }
+
+        // ================= [選擇題邏輯 (生詞/句子)] =================
+        function generateMCQData(pool, type) {
+            let questions = shuffle([...pool]).slice(0, 5); // 隨機選5題
+            
+            return questions.map(q => {
+                let options = [q.a];
+                // 產生3個錯誤選項
+                let others = shuffle([...pool]).filter(p => p.a !== q.a);
+                for(let i=0; i<3; i++) {
+                    if(others[i]) options.push(others[i].a);
+                }
+                options = shuffle(options);
+                return {
+                    question: q.q,
+                    answer: q.a,
+                    options: options
+                };
+            });
+        }
+
+        function startQuiz(type) {
+            currentMode = type;
+            if (type === 'vocab') {
+                document.getElementById('mcq-title').innerText = "生詞測驗 (1題6分)";
+                currentQuestions = generateMCQData(vocabPool, type);
+                currentQIndex = 0;
+                switchView('view-mcq');
+                renderMCQ();
+            } else if (type === 'sentence') {
+                document.getElementById('mcq-title').innerText = "句子測驗 (1題6分)";
+                currentQuestions = generateMCQData(sentencePool, type);
+                currentQIndex = 0;
+                switchView('view-mcq');
+                renderMCQ();
+            } else if (type === 'cloze') {
+                startCloze();
+            }
+        }
+
+        function renderMCQ() {
+            if (currentQIndex >= 5) {
+                // 完成此題組
+                state.completed[currentMode] = true;
+                showAlert('完成', `${currentMode === 'vocab' ? '生詞' : '句子'}測驗已完成！`);
+                switchView('view-home');
+                updateHub();
+                return;
+            }
+
+            let qData = currentQuestions[currentQIndex];
+            document.getElementById('mcq-progress').innerText = `${currentQIndex + 1}/5`;
+            document.getElementById('mcq-question').innerText = qData.question;
+            
+            let optionsContainer = document.getElementById('mcq-options');
+            optionsContainer.innerHTML = '';
+            
+            qData.options.forEach(opt => {
+                let btn = document.createElement('button');
+                btn.className = "w-full py-4 px-6 bg-white border-2 border-gray-200 rounded-xl text-lg font-medium hover:border-green-500 hover:bg-green-50 transition-all text-left";
+                btn.innerText = opt;
+                btn.onclick = () => handleMCQAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            startTimer(TIME_MCQ, 'mcq');
+        }
+
+        function handleMCQAnswer(selected, btnElement) {
+            clearInterval(timerInterval);
+            let qData = currentQuestions[currentQIndex];
+            let isCorrect = (selected === qData.answer);
+            
+            // 紀錄
+            state.records[currentMode].push({
+                q: qData.question,
+                userAnswer: selected,
+                correctAnswer: qData.answer,
+                isCorrect: isCorrect
+            });
+
+            // 給分
+            if (isCorrect) {
+                state.scores[currentMode] += 6;
+                if(btnElement) btnElement.classList.replace('border-gray-200', 'border-green-500');
+                if(btnElement) btnElement.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                if(btnElement) btnElement.classList.replace('border-gray-200', 'border-red-500');
+                if(btnElement) btnElement.classList.add('bg-red-100', 'text-red-800');
+            }
+
+            // 鎖定所有按鈕
+            const btns = document.getElementById('mcq-options').querySelectorAll('button');
+            btns.forEach(b => {
+                b.disabled = true;
+                if(b.innerText === qData.answer && !isCorrect) {
+                    b.classList.replace('border-gray-200', 'border-green-500');
+                    b.classList.add('bg-green-50');
+                }
+            });
+
+            // 1秒後下一題
+            setTimeout(() => {
+                currentQIndex++;
+                renderMCQ();
+            }, 1000);
+        }
+
+        // ================= [填空題邏輯 (點擊選擇與放置)] =================
+        let selectedWordPill = null;
+        let clozeFilledCount = 0;
+
+        function startCloze() {
+            switchView('view-cloze');
+            
+            // 初始化空格
+            document.querySelectorAll('.cloze-slot').forEach(slot => {
+                slot.innerText = "";
+                slot.dataset.word = "";
+                slot.classList.remove('active', 'border-transparent');
+            });
+
+            // 初始化單字池 (打亂)
+            let pool = document.getElementById('word-pool');
+            pool.innerHTML = '';
+            let shuffledWords = shuffle([...clozeWords]);
+            shuffledWords.forEach(word => {
+                let pill = document.createElement('div');
+                pill.className = 'word-pill';
+                pill.innerText = word;
+                pill.dataset.word = word;
+                pill.onclick = () => selectWord(pill);
+                pool.appendChild(pill);
+            });
+
+            clozeFilledCount = 0;
+            selectedWordPill = null;
+            startTimer(TIME_CLOZE, 'cloze');
+        }
+
+        function selectWord(pillElement) {
+            // 如果已經被選中，則取消選中
+            if (selectedWordPill === pillElement) {
+                pillElement.classList.remove('selected');
+                selectedWordPill = null;
+                return;
+            }
+            
+            // 移除其他選中狀態
+            document.querySelectorAll('.word-pill').forEach(el => el.classList.remove('selected'));
+            
+            pillElement.classList.add('selected');
+            selectedWordPill = pillElement;
+            
+            // 提示空格可點擊
+            document.querySelectorAll('.cloze-slot').forEach(slot => {
+                if(!slot.dataset.word) slot.classList.add('active');
+            });
+            setTimeout(() => {
+                document.querySelectorAll('.cloze-slot').forEach(slot => slot.classList.remove('active'));
+            }, 800);
+        }
+
+        function handleSlotClick(slotElement) {
+            // 情境 1: 有選中單字，要把單字放進空格
+            if (selectedWordPill) {
+                // 如果空格裡原本有單字，先把它退回單字池
+                if (slotElement.dataset.word) {
+                    let oldWord = slotElement.dataset.word;
+                    document.querySelector(`.word-pill[data-word="${oldWord}"]`).style.display = 'inline-block';
+                }
+                
+                // 放入新單字
+                let word = selectedWordPill.dataset.word;
+                slotElement.innerText = word;
+                slotElement.dataset.word = word;
+                slotElement.classList.add('text-green-700', 'border-transparent');
+                
+                // 隱藏選中的單字
+                selectedWordPill.style.display = 'none';
+                selectedWordPill.classList.remove('selected');
+                selectedWordPill = null;
+                
+            } 
+            // 情境 2: 沒選中單字，但點擊了已有單字的空格 (退回單字)
+            else if (slotElement.dataset.word) {
+                let word = slotElement.dataset.word;
+                let pill = document.querySelector(`.word-pill[data-word="${word}"]`);
+                if(pill) pill.style.display = 'inline-block';
+                
+                slotElement.innerText = "";
+                slotElement.dataset.word = "";
+                slotElement.classList.remove('text-green-700', 'border-transparent');
+            }
+        }
+
+        function submitCloze() {
+            // 檢查是否全填
+            let allFilled = true;
+            let answers = [];
+            document.querySelectorAll('.cloze-slot').forEach(slot => {
+                answers.push(slot.dataset.word || "");
+                if(!slot.dataset.word) allFilled = false;
+            });
+
+            if(!allFilled) {
+                showAlert('提示', '還有空格未填寫喔！請填滿再送出。');
+                return;
+            }
+
+            clearInterval(timerInterval);
+            
+            // 批改
+            let points = 0;
+            answers.forEach((ans, idx) => {
+                let correctAns = clozeAnswers[idx];
+                let isCorrect = (ans === correctAns);
+                if(isCorrect) points += 8;
+                
+                state.records.cloze.push({
+                    q: `第 ${idx + 1} 格`,
+                    userAnswer: ans,
+                    correctAnswer: correctAns,
+                    isCorrect: isCorrect
+                });
+            });
+
+            state.scores.cloze = points;
+            state.completed.cloze = true;
+
+            showAlert('完成', '課文填空測驗已完成！');
+            switchView('view-home');
+            updateHub();
+        }
+
+        // ================= [計時器邏輯] =================
+        function startTimer(duration, type) {
+            clearInterval(timerInterval);
+            timeLeft = duration;
+            updateTimerUI(type);
+
+            let barContainer = document.getElementById(`${type}-timer-bar`);
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI(type);
+                
+                // 更新進度條
+                if (barContainer) {
+                    let percent = (timeLeft / duration) * 100;
+                    barContainer.style.width = `${percent}%`;
+                    if (percent < 30) barContainer.style.backgroundColor = 'var(--tayal-red)';
+                    else barContainer.style.backgroundColor = 'var(--nature-green)';
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout(type);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI(type) {
+            let display = document.getElementById(`${type}-timer`);
+            if(!display) return;
+
+            if (type === 'cloze') {
+                let m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                let s = (timeLeft % 60).toString().padStart(2, '0');
+                display.innerText = `${m}:${s}`;
+            } else {
+                display.innerText = timeLeft;
+            }
+        }
+
+        function handleTimeout(type) {
+            if (type === 'vocab' || type === 'sentence') {
+                showAlert('時間到', '這題超過時間囉！自動進入下一題。');
+                handleMCQAnswer("TIMEOUT", null);
+            } else if (type === 'cloze') {
+                showAlert('時間到', '填空測驗時間結束！系統將自動送出目前答案。');
+                // 將未填的當作空白送出批改
+                let answers = [];
+                document.querySelectorAll('.cloze-slot').forEach((slot, idx) => {
+                    let ans = slot.dataset.word || "";
+                    let isCorrect = (ans === clozeAnswers[idx]);
+                    if(isCorrect) state.scores.cloze += 8;
+                    
+                    state.records.cloze.push({
+                        q: `第 ${idx + 1} 格`,
+                        userAnswer: ans || "(未填寫)",
+                        correctAnswer: clozeAnswers[idx],
+                        isCorrect: isCorrect
+                    });
+                });
+                state.completed.cloze = true;
+                switchView('view-home');
+                updateHub();
+            }
+        }
+
+        // ================= [成績顯示] =================
+        function showResults() {
+            switchView('view-result');
+            
+            let total = state.scores.vocab + state.scores.sentence + state.scores.cloze;
+            
+            document.getElementById('result-name').innerText = state.name;
+            document.getElementById('result-score').innerText = total;
+            document.getElementById('score-vocab').innerText = state.scores.vocab;
+            document.getElementById('score-sentence').innerText = state.scores.sentence;
+            document.getElementById('score-cloze').innerText = state.scores.cloze;
+
+            // 渲染作答明細
+            renderRecordList('vocab', state.records.vocab);
+            renderRecordList('sentence', state.records.sentence);
+            renderRecordList('cloze', state.records.cloze);
+        }
+
+        function renderRecordList(type, records) {
+            let list = document.getElementById(`list-${type}`);
+            list.innerHTML = '';
+            
+            records.forEach((rec, idx) => {
+                let li = document.createElement('li');
+                li.className = `p-3 rounded border-l-4 ${rec.isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'}`;
+                
+                let icon = rec.isCorrect ? '✅' : '❌';
+                let html = `
+                    <div class="font-bold text-gray-800">${idx + 1}. ${rec.q}</div>
+                    <div class="flex justify-between mt-1 text-gray-600">
+                        <span>你的答案: <span class="${rec.isCorrect ? 'text-green-700 font-bold' : 'text-red-600 line-through'}">${rec.userAnswer === 'TIMEOUT' ? '未作答(逾時)' : rec.userAnswer}</span></span>
+                        ${!rec.isCorrect ? `<span class="text-green-700 font-bold">正確: ${rec.correctAnswer}</span>` : ''}
+                    </div>
+                `;
+                li.innerHTML = html;
+                list.appendChild(li);
+            });
+        }
+
+        // 初始化
+        window.onload = () => {
+            // 監聽鍵盤Enter，方便首頁輸入
+            document.getElementById('student-name').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') startApp();
+            });
+        };
+    </script>
+</body>
+</html>
